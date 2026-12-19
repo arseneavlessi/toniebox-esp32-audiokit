@@ -26,6 +26,7 @@
 #define I2S_LRC       26
 #define I2S_DOUT      25
 #define PA_EN_PIN     21
+#define HP_DETECT_PIN 39  // Active LOW when headphones are plugged in
 
 // Onboard buttons (active LOW)
 #define BTN_PREV      36  // KEY1
@@ -1062,9 +1063,10 @@ void setup() {
   pinMode(BTN_VOLDN, INPUT_PULLUP);
   pinMode(BTN_VOLUP, INPUT_PULLUP);
 
-  // Enable speaker amplifier
+  // Enable speaker amplifier only if no headphones are plugged in
+  pinMode(HP_DETECT_PIN, INPUT);
   pinMode(PA_EN_PIN, OUTPUT);
-  digitalWrite(PA_EN_PIN, HIGH);
+  digitalWrite(PA_EN_PIN, digitalRead(HP_DETECT_PIN) == LOW ? LOW : HIGH);
 
   // Init I2C bus 1 for AC101 (33/32)
   Wire1.begin(I2C_SDA, I2C_SCL);
@@ -1170,6 +1172,21 @@ void loop() {
   }
   server.handleClient();
   handleButtons();
+
+  // Auto-mute speakers when headphones are plugged into EARPHONES jack (GPIO 39 active LOW)
+  static unsigned long lastHpCheck = 0;
+  static int lastHpState = -1;
+  if (millis() - lastHpCheck > 200) {
+    lastHpCheck = millis();
+    int hpIn = (digitalRead(HP_DETECT_PIN) == LOW) ? 1 : 0;
+    if (hpIn != lastHpState) {
+      lastHpState = hpIn;
+      digitalWrite(PA_EN_PIN, hpIn ? LOW : HIGH);
+      Serial.printf("[Audio] %s -> haut-parleurs %s\n",
+                    hpIn ? "Casque branche" : "Casque retire",
+                    hpIn ? "coupes" : "actives");
+    }
+  }
 
   // Handle NFC events from Core 0 task (0ms blocking on Core 1 audio!)
   if (pn532Ok) {
