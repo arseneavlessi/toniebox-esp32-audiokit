@@ -14,18 +14,18 @@ part = "all"; // "all" | "base" | "lid" | "buttons"
 
 $fn = 48;
 
-// --- Dimensions du boîtier ---
-box_w = 176;         // Largeur totale (mm)
+// --- Dimensions du boîtier (compact 1 haut-parleur) ---
+box_w = 114;         // Largeur totale (mm)
 box_d = 108;         // Profondeur totale (mm)
 box_h = 84;          // Hauteur totale (mm)
 wall = 3.0;          // Épaisseur des parois (mm)
 corner_r = 10;       // Rayon des coins arrondis (sûr pour enfants)
 
-// --- Haut-parleurs 4Ω 15W (à ajuster selon vos mesures exactes) ---
+// --- Haut-parleur unique 4Ω 15W (à ajuster selon vos mesures exactes) ---
 spk_cut_d = 50;      // Diamètre du trou de découpe du haut-parleur
 spk_screw_offset = 42; // Entraxe entre trous de vis (carré) ou 0 si collage
-spk_z = 38;          // Hauteur du centre des HP depuis le bas
-spk_x_offset = 48;   // Écartement depuis le centre (gauche/droite)
+spk_z = 38;          // Hauteur du centre du HP depuis le bas
+spk_x_offset = 0;    // Centré en façade
 
 // --- Carte ESP32-Audio-Kit V2.2 ---
 pcb_w = 82.0;
@@ -80,12 +80,10 @@ module case_base() {
     translate([0, 0, wall])
       rounded_box(box_w - 2*wall, box_d - 2*wall, box_h, max(2, corner_r - wall));
 
-    // Grilles des 2 haut-parleurs en façade (face avant Y = -box_d/2)
-    for (sx = [-spk_x_offset, spk_x_offset]) {
-      translate([sx, -box_d/2 + wall + 0.5, spk_z])
-        rotate([90, 0, 0])
-          speaker_grille(spk_cut_d);
-    }
+    // Grille du haut-parleur unique centré en façade (face avant Y = -box_d/2)
+    translate([spk_x_offset, -box_d/2 + wall + 0.5, spk_z])
+      rotate([90, 0, 0])
+        speaker_grille(spk_cut_d);
 
     // Accès arrière / latéral pour ESP32-Audio-Kit (centré à l'arrière)
     // Port USB Power/UART + MicroSD (côté gauche du PCB)
@@ -125,15 +123,13 @@ module case_base() {
     }
   }
 
-  // Anneaux de centrage/fixation interne des 2 haut-parleurs
-  for (sx = [-spk_x_offset, spk_x_offset]) {
-    translate([sx, -box_d/2 + wall, spk_z])
-      rotate([-90, 0, 0])
-        difference() {
-          cylinder(d = spk_cut_d + 8, h = 4);
-          translate([0, 0, -0.5]) cylinder(d = spk_cut_d, h = 5);
-        }
-  }
+  // Anneau de centrage/fixation interne du haut-parleur unique
+  translate([spk_x_offset, -box_d/2 + wall, spk_z])
+    rotate([-90, 0, 0])
+      difference() {
+        cylinder(d = spk_cut_d + 8, h = 4);
+        translate([0, 0, -0.5]) cylinder(d = spk_cut_d, h = 5);
+      }
 }
 
 // ============================================================================

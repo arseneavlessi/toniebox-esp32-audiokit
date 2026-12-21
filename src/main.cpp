@@ -1077,6 +1077,7 @@ void setup() {
 
   // Init I2S Audio with MCLK on GPIO 0 (mandatory for AC101 PLL!)
   audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT, I2S_PIN_NO_CHANGE, 0);
+  audio.forceMono(digitalRead(HP_DETECT_PIN) != LOW);
   audio.setVolume(volume);
 
   // Init SD card (1-bit SD_MMC mode)
@@ -1182,9 +1183,11 @@ void loop() {
     if (hpIn != lastHpState) {
       lastHpState = hpIn;
       digitalWrite(PA_EN_PIN, hpIn ? LOW : HIGH);
-      Serial.printf("[Audio] %s -> haut-parleurs %s\n",
+      audio.forceMono(!hpIn); // Mono sur HP unique, stéréo dans le casque
+      Serial.printf("[Audio] %s -> haut-parleurs %s (%s)\n",
                     hpIn ? "Casque branche" : "Casque retire",
-                    hpIn ? "coupes" : "actives");
+                    hpIn ? "coupes" : "actives",
+                    hpIn ? "stereo" : "mono");
     }
   }
 
